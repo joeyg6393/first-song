@@ -1,0 +1,253 @@
+:root {
+  color-scheme: dark;
+  font:
+    14px system-ui,
+    sans-serif;
+  --safe: clamp(22px, 3.7vmin, 58px);
+  color: #fff;
+  background: #020407;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1 {
+  margin: 0;
+}
+body {
+  overflow: hidden;
+}
+main {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 55% 10%, #227593, #082337 51%, #020a12);
+}
+main.ready {
+  background: #000;
+}
+canvas {
+  display: block;
+  width: min(100vw, 177.777778vh);
+  height: auto;
+  aspect-ratio: 16/9;
+  cursor: pointer;
+  opacity: 0;
+}
+.ready canvas {
+  opacity: 1;
+}
+[hidden] {
+  display: none !important;
+}
+#status {
+  position: absolute;
+  display: grid;
+  gap: 15px;
+  max-width: 90%;
+  place-items: center;
+  text-align: center;
+  line-height: 1.5;
+  font-size: 13px;
+  letter-spacing: 0.025em;
+}
+#status i {
+  width: 22px;
+  height: 22px;
+  border: 1px solid #ffffff45;
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.chrome {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.32s;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(#00101a61, transparent 20%, transparent 76%, #0009159c);
+}
+header,
+.controls {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--safe);
+  padding-left: max(var(--safe), env(safe-area-inset-left));
+  padding-right: max(var(--safe), env(safe-area-inset-right));
+}
+header {
+  justify-content: space-between;
+  padding-top: max(var(--safe), env(safe-area-inset-top));
+}
+h1 {
+  font:
+    italic 400 clamp(29px, 4.7vmin, 61px)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  text-shadow: 0 1px 12px #0023334a;
+}
+button,
+a,
+input {
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+a,
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  transition: opacity 0.2s;
+}
+a {
+  gap: 9px;
+  font-size: 13px;
+  letter-spacing: 0.015em;
+  opacity: 0.9;
+  text-decoration: none;
+  min-height: 40px;
+  text-shadow: 0 1px 10px #001525;
+}
+a:hover {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+button {
+  height: 44px;
+  width: 44px;
+  flex-shrink: 0;
+}
+button:hover {
+  opacity: 0.78;
+}
+svg {
+  width: 23px;
+  height: 23px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+a svg {
+  width: 19px;
+  height: 19px;
+}
+.solid {
+  stroke: none;
+  fill: currentColor;
+}
+.controls {
+  padding-bottom: max(calc(var(--safe) * 0.8), env(safe-area-inset-bottom));
+  gap: clamp(8px, 1.45vw, 26px);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#play {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid #fffa;
+  background: #07152430;
+}
+#play svg {
+  width: 20px;
+  height: 20px;
+}
+#full {
+  margin-right: -10px;
+}
+#duration {
+  opacity: 0.76;
+}
+#timeline {
+  --p: 0%;
+  flex: auto;
+  margin: 0;
+  min-width: 32px;
+  height: 40px;
+  appearance: none;
+  background: linear-gradient(to right, #fff var(--p), #ffffff4d var(--p)) center/100% 2px no-repeat;
+  touch-action: none;
+}
+#timeline::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 8px #0004;
+}
+#timeline::-moz-range-thumb {
+  background: white;
+  border: none;
+  width: 10px;
+  height: 10px;
+}
+:focus-visible {
+  outline: 2px solid #a3ebff;
+  outline-offset: 3px;
+}
+.idle .chrome:not(:focus-within) {
+  opacity: 0;
+}
+.idle .chrome:not(:focus-within) * {
+  pointer-events: none;
+}
+.idle canvas,
+.idle {
+  cursor: none;
+}
+.silent,
+.muted .waves {
+  display: none;
+}
+.muted .silent {
+  display: block;
+}
+@media (max-width: 580px), (max-height: 440px) {
+  :root {
+    --safe: 16px;
+  }
+  .controls {
+    gap: 8px;
+    font-size: 12px;
+  }
+  #play {
+    width: 40px;
+    height: 40px;
+  }
+  #mute,
+  #full {
+    width: 36px;
+  }
+  a {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chrome {
+    transition: none;
+  }
+}
+@media (min-aspect-ratio: 7/5) {
+  .chrome {
+    inset: max(0px, 50vh - 25vw) 0;
+  }
+}

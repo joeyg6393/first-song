@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#06121c" />
+    <meta
+      name="description"
+      content="A humpback and her calf swim into the light. A 30-second film drawn in real time with WebGL 2."
+    />
+    <title>First Song</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./screen.css" />
+    <script type="module" src="./player.js"></script>
+  </head>
+  <body>
+    <main aria-label="First Song, a real-time shader film">
+      <canvas
+        aria-label="A humpback whale swims overhead. Light ripples over her eye as she blinks. A calf joins her and the two rise toward the sun."
+      ></canvas>
+      <div id="status" role="status"><i></i><span>Preparing the shaders</span></div>
+      <div class="chrome">
+        <header>
+          <h1>First Song</h1>
+          <a
+            href="https://github.com/gokayfem/first-song/tree/main/shaders"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open shader source on GitHub"
+          >
+            <svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4 10 20" /></svg>
+            Shader source
+          </a>
+        </header>
+        <div class="controls" role="group" aria-label="Playback" hidden>
+          <button id="play" aria-label="Play" title="Play (Space)">
+            <svg viewBox="0 0 24 24"><path class="solid" d="M6 3.5 21 12 6 20.5Z" /></svg>
+          </button>
+          <span id="clock">0:00</span>
+          <input type="range" aria-label="Seek" id="timeline" min="0" max="30" step="0.01" value="0" />
+          <span id="duration">0:30</span>
+          <button id="mute" aria-label="Mute" title="Mute (M)">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9h4l5-4v14l-5-4H3Z" />
+              <path class="waves" d="M16 8.7a5 5 0 0 1 0 6.6M18.8 5.5a9 9 0 0 1 0 13" />
+              <path class="silent" d="m16 9 6 6m0-6-6 6" />
+            </svg>
+          </button>
+          <button id="full" aria-label="Enter fullscreen" title="Enter fullscreen (F)">
+            <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></svg>
+          </button>
+        </div>
+      </div>
+    </main>
+    <audio preload="auto"></audio>
+    <noscript>This film needs JavaScript and WebGL 2.</noscript>
+  </body>
+</html>
