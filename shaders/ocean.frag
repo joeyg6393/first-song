@@ -5,9 +5,9 @@ uniform sampler2D column;
 void main() {
     vec3 ray = cameraRay(screen);
     float haze = texture(column, screen).r;
+    float overhead = 1. - S(.07, .80, screen.y);
     vec3 water = oceanColour(ray);
-    water *= .50 + 1.02 * haze;
-    float shaft = S(-.39, .47, ray.y) * (.14 + .86 * haze);
-    water += vec3(.0018, .0094, .012) * shaft * shaft;
+    water += vec3(.0031, .012, .018) * sq(overhead);
+    water += vec3(.0041, .020, .037) * S(.04, .53, haze) * overhead;
     color = vec4(water, abs(u.extra.x / u.bg.z));
 }

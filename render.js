@@ -221,7 +221,6 @@ export async function renderer(canvas) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   gl.depthFunc(gl.LEQUAL);
-  gl.blendFunc(gl.ONE, gl.ONE);
   gl.clearColor(0, 0, 0, 0);
   function draw(t, width) {
     resize(width);
@@ -251,12 +250,15 @@ export async function renderer(canvas) {
     use('shark');
     (macro ? close : shark)();
     for (let part = 1; part <= 7; part++) fin(part);
-    copepod(8);
+    // Blend the thin copepod and egg strings while preserving the lens data.
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    for (let part = 8; part <= 10; part++) copepod(part);
     use('particles');
     gl.bindVertexArray(null);
     gl.depthMask(false);
-    gl.enable(gl.BLEND);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 17000);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, small ? 21000 : 32000);
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(true);

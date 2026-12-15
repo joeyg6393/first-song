@@ -23,7 +23,7 @@ const shots = [
   // Pass across the blunt snout and down toward the mouth.
   [13, [1.93, -.06, .07], [1.92, -.11, .15], [2.86, .05, 1.72], [2.57, -.23, 1.48], 1.12, .005],
   // Keep the near eye and the trailing copepod in the plane of focus.
-  [16.5, [1.978, -.112, .421], [1.975, -.116, .423], [2.01, -.092, .625], [1.955, -.112, .576], 1.66, .0015],
+  [16.5, [1.978, -.112, .421], [1.975, -.116, .423], [2.01, -.092, .625], [1.955, -.112, .576], 1.66, .00105],
   // Travel back across the shoulder to pick out both dorsals.
   [21, [.25, .30, .12], [-.78, .25, .05], [1.03, 1.50, 2.27], [-1.05, 1.28, 2.61], 1.14, .013],
   // Pull back and leave space around the animal.

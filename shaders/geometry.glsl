@@ -5,11 +5,11 @@ vec4 section(float s) {
     const vec4 rings[17] = vec4[](
         vec4(0., 0., 0., .063), vec4(.318, .307, .375, .031),
         vec4(.406, .405, .455, .005), vec4(.472, .459, .485, .011),
-        vec4(.505, .506, .51, .012), vec4(.522, .51, .525, .016),
-        vec4(.510, .501, .523, .015), vec4(.486, .466, .493, .02),
-        vec4(.452, .421, .459, .022), vec4(.413, .368, .415, .025),
-        vec4(.362, .314, .35, .027), vec4(.308, .251, .281, .031),
-        vec4(.249, .198, .211, .034), vec4(.185, .145, .148, .035),
+        vec4(.555, .596, .555, .012), vec4(.572, .622, .577, .016),
+        vec4(.554, .617, .575, .015), vec4(.525, .572, .542, .02),
+        vec4(.490, .512, .500, .022), vec4(.455, .448, .448, .025),
+        vec4(.400, .375, .380, .027), vec4(.333, .292, .309, .031),
+        vec4(.267, .219, .228, .034), vec4(.195, .152, .157, .035),
         vec4(.131, .107, .106, .038), vec4(.102, .089, .080, .037),
         vec4(.057, .066, .055, .03));
     float t = min(s * 16., 15.99999);
@@ -32,50 +32,83 @@ vec3 body(float s, float angle) {
     if (s < .34) {
         vec2 eye = eyeUV(s, angle);
         float r = length(eye / eyeRadius);
-        relief = .0085 * bell(r * .87) + .0025 * bell((r - 1.24) * 3.6);
-        relief -= .008 * mouth(s, th) + .007 * gills(s, th);
+        float socket = bell(r * .66);
+        float cornea = max(0., 1. - r * r);
+        relief = -.015 * socket + .026 * cornea * cornea;
+        relief += .004 * bell((r - 1.26) * 5.2) * foldShape(eye);
+        relief += .0018 * bell((r - 1.64) * 7.) * foldShape(-eye);
+        relief -= .004 * gills(s, th);
     }
     p.yz += relief * v.yx;
     return p;
 }
 
+vec3 copepodSpine(float s) {
+    vec3 anchor = body(EYE_AXIAL + .001, EYE_ANGLE - .020) + vec3(0., 0., .002);
+    float sway = sin(T * 1.04 - 2.5 * s);
+    return anchor + vec3(-.008 * s * s + .0029 * sway * s, -.024 * s,
+                         .010 * s + .002 * sway * s);
+}
+
+vec3 copepodCenter(float s, int id) {
+    if (id == COPEPOD) return copepodSpine(s);
+    float side = id == COPEPOD + 1 ? -1. : 1.;
+    float sway = sin(T * 1.04 - 2.5 - 1.6 * s + .58 * side);
+    return copepodSpine(.96) + vec3(side * (.00065 + .0037 * s) + .0025 * s * sway,
+                                  -.014 * s, .004 * s + .0028 * sway * s);
+}
+
 vec3 local(float s, float angle, int id) {
     if (id == 0) return body(s, angle);
     vec2 v = prop(angle);
-    if (id == COPEPOD) {
-        // One tapered copepod hangs from the lower cornea on the near side.
-        vec3 anchor = body(EYE_AXIAL + .001, EYE_ANGLE - .014) + vec3(0, 0, .003);
-        float sway = sin(T * 1.09 - 2.9 * s);
-        vec3 centre = anchor + vec3(-.012 * s * s, -.022 * s, .017 * s + .003 * sway * s);
-        float shape = S(0., .07, s) * (1. - S(.72, 1., s));
-        float radius = (.00072 + .00150 * bell((s - .38) * 3.2)) * shape;
-        return centre + radius * vec3(v.x, .55 * v.y, .84 * v.y);
+    if (id >= COPEPOD) {
+        vec3 centre = copepodCenter(s, id);
+        vec3 tangent = normalize(copepodCenter(min(1., s + .002), id) -
+                                 copepodCenter(max(0., s - .002), id));
+        vec3 across = normalize(cross(vec3(1., 0., 0.), tangent));
+        vec3 lateral = cross(tangent, across);
+        float cap = sqrt(S(0., .07, s) * (1. - S(.92, 1., s)));
+        float radius;
+        if (id == COPEPOD) {
+            float segments = 1. - .24 * pow(.5 + .5 * cos(TAU * 8. * s), 4.);
+            radius = (.00146 - .00058 * s) * segments + .00182 * bell((s - .12) * 12.);
+        } else {
+            radius = (.00069 - .00032 * s) * (.84 + .16 * cos(TAU * 11. * s));
+        }
+        return centre + cap * radius * (v.x * lateral + v.y * across);
     }
     if (id <= 4) {
         bool pelvic = id >= 3;
         float side = id % 2 == 1 ? 1. : -1.;
-        float chord = (pelvic ? .194 : .342) * sqrt(sat(1. - s * s));
-        float root = pelvic ? -.91 : .995;
-        float sweep = (pelvic ? .24 : .48) * s;
-        float down = (pelvic ? .11 : .185) * s;
-        return vec3(root - sweep + chord * v.x, (pelvic ? -.26 : -.285) - down + .15 * chord * v.y,
-                    side * ((pelvic ? .16 : .31) + (pelvic ? .23 : .57) * s - .04 * v.y));
+        float chord = (pelvic ? .178 : .312) * sqrt(sat(1. - s * s));
+        float root = pelvic ? -.93 : 1.00;
+        float sweep = (pelvic ? .24 : .43) * pow(s, 1.25);
+        float x = root - sweep + chord * v.x;
+        vec4 q = section(sat((2.55 - x) / 5.));
+        vec2 socket = vec2(q.w - .51 * q.y, .54 * q.z);
+        vec2 tip = pelvic ? vec2(-.37, .435) : vec2(-.51, .83);
+        vec2 rib = mix(socket, tip, s * (1.47 - .47 * s));
+        float thick = (pelvic ? .043 : .069) * sqrt(sat(1. - s * s)) * (1. - .32 * s);
+        rib += thick * v.y * vec2(1., -.31);
+        return vec3(x, rib.x, side * rib.y);
     }
     if (id <= 6) {
         bool rear = id == 6;
-        float chord = (rear ? .256 : .435) * pow(sat(1. - s), .72);
-        float root = rear ? -1.52 : -.30;
-        float sweep = (rear ? .24 : .38) * pow(s, 1.24);
-        float height = (rear ? .40 : .55) * s;
-        return vec3(root - sweep + chord * v.x, (rear ? .115 : .355) + height, .26 * chord * v.y);
+        float chord = (rear ? .205 : .343) * sqrt(sat(1. - s * s)) * (1. - .25 * s);
+        float root = rear ? -1.62 : -.31;
+        float sweep = (rear ? .095 : .146) * s;
+        float height = (rear ? .30 : .365) * s;
+        return vec3(root - sweep + chord * v.x, (rear ? .115 : .335) + height,
+                    .38 * chord * v.y);
     }
     // Both caudal lobes share one cross section at the peduncle.
-    float y = mix(-.424, .646, s);
-    float span = y / (y > 0. ? .646 : -.424);
-    float chord = .249 * sqrt(sat(1. - span * span)) * (1. + .29 * bell((y - .21) * 7.));
-    float sweep = (y > 0. ? .71 : .46) * pow(span, 1.28);
-    float notch = .091 * bell((y - .49) * 21.) * sat(-v.x);
-    return vec3(-2.34 - sweep + chord * v.x + notch, .03 + y, .25 * chord * v.y);
+    float y = mix(-.424, .615, s);
+    float span = y / (y > 0. ? .615 : -.424);
+    float cap = y > 0. ? sq(span * span) : span * span;
+    float chord = .226 * sqrt(sat(1. - cap)) * (1. + .28 * bell((y - .27) * 5.));
+    float sweep = y > 0. ? .57 * span * (1. + span - span * span) : .43 * pow(span, 1.2);
+    float notch = .041 * bell((y - .41) * 16.) * sat(-v.x);
+    return vec3(-2.33 - sweep + chord * v.x + notch, .03 + y, .29 * chord * v.y);
 }
 
 // Integrate the horizontal tangent. The cross section rotates with the spine.
