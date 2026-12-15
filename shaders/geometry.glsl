@@ -3,10 +3,10 @@ uniform ivec3 mesh;
 // Half heights above and below the spine, half width, and vertical offset.
 vec4 section(float s) {
     const vec4 rings[17] = vec4[](
-        vec4(0., 0., 0., .063), vec4(.318, .307, .375, .031),
-        vec4(.406, .405, .455, .005), vec4(.472, .459, .485, .011),
-        vec4(.555, .596, .555, .012), vec4(.572, .622, .577, .016),
-        vec4(.554, .617, .575, .015), vec4(.525, .572, .542, .02),
+        vec4(0., 0., 0., -.066), vec4(.209, .210, .369, -.036),
+        vec4(.289, .348, .455, -.006), vec4(.387, .465, .508, .004),
+        vec4(.471, .536, .555, .012), vec4(.526, .564, .577, .016),
+        vec4(.533, .559, .575, .015), vec4(.507, .536, .542, .02),
         vec4(.490, .512, .500, .022), vec4(.455, .448, .448, .025),
         vec4(.400, .375, .380, .027), vec4(.333, .292, .309, .031),
         vec4(.267, .219, .228, .034), vec4(.195, .152, .157, .035),
@@ -18,7 +18,7 @@ vec4 section(float s) {
     vec4 a = rings[max(0, i - 1)], b = rings[i], c = rings[i + 1], d = rings[min(16, i + 2)];
     vec4 q = b + .5 * f * (c - a + f * ((2. * a - 5. * b + 4. * c - d) + f * (3. * (b - c) - a + d)));
     if (i == 0)
-        q.xyz = mix(c.xyz * sqrt(f * (1.34 - .34 * f)), q.xyz, S(.62, 1., f));
+        q.xyz = c.xyz * sqrt(f * (vec3(1.55, 1.37, 1.64) + vec3(-.55, -.37, -.64) * f));
     return q;
 }
 
@@ -32,21 +32,24 @@ vec3 body(float s, float angle) {
     if (s < .34) {
         vec2 eye = eyeUV(s, angle);
         float r = length(eye / eyeRadius);
-        float socket = bell(r * .66);
+        float socket = bell(r * .68);
         float cornea = max(0., 1. - r * r);
-        relief = -.015 * socket + .026 * cornea * cornea;
-        relief += .004 * bell((r - 1.26) * 5.2) * foldShape(eye);
-        relief += .0018 * bell((r - 1.64) * 7.) * foldShape(-eye);
-        relief -= .004 * gills(s, th);
+        relief = -.011 * socket + .020 * cornea * cornea;
+        vec2 lid = eye / eyeRadius;
+        relief += .006 * bell((lid.y - 1.02 + .27 * sq(lid.x)) * 3.) * bell(lid.x * .7);
+        relief += .003 * bell((lid.y + 1.04 - .18 * sq(lid.x)) * 4.) * bell(lid.x);
+        relief -= .009 * gills(s, th) - .005 * gills(s + .004, th);
+        relief += .007 * mouth(s - .008, th) - .008 * mouth(s, th);
+        relief -= .009 * bell((s - .046) * 148.) * bell((th + .39) * 12.);
     }
     p.yz += relief * v.yx;
     return p;
 }
 
 vec3 copepodSpine(float s) {
-    vec3 anchor = body(EYE_AXIAL + .001, EYE_ANGLE - .020) + vec3(0., 0., .002);
+    vec3 anchor = body(EYE_AXIAL + .001, EYE_ANGLE - .024) + vec3(0., 0., .002);
     float sway = sin(T * 1.04 - 2.5 * s);
-    return anchor + vec3(-.008 * s * s + .0029 * sway * s, -.024 * s,
+    return anchor + vec3(-.012 * s * s + .0036 * sway * s + .00034 * sin(19. * s), -.022 * s,
                          .010 * s + .002 * sway * s);
 }
 
@@ -54,8 +57,8 @@ vec3 copepodCenter(float s, int id) {
     if (id == COPEPOD) return copepodSpine(s);
     float side = id == COPEPOD + 1 ? -1. : 1.;
     float sway = sin(T * 1.04 - 2.5 - 1.6 * s + .58 * side);
-    return copepodSpine(.96) + vec3(side * (.00065 + .0037 * s) + .0025 * s * sway,
-                                  -.014 * s, .004 * s + .0028 * sway * s);
+    return copepodSpine(.96) + vec3(side * (.00058 + .0028 * s) + .0025 * s * sway - .007 * s * (1. - .34 * s),
+                                  -(.013 - side * .003) * s, .004 * s + .0028 * sway * s);
 }
 
 vec3 local(float s, float angle, int id) {
@@ -71,44 +74,52 @@ vec3 local(float s, float angle, int id) {
         float radius;
         if (id == COPEPOD) {
             float segments = 1. - .24 * pow(.5 + .5 * cos(TAU * 8. * s), 4.);
-            radius = (.00146 - .00058 * s) * segments + .00182 * bell((s - .12) * 12.);
+            radius = (.00084 + .00065 * bell((s - .69) * 5.)) * segments + .00065 * bell((s - .14) * 13.) + .00027 * sin(s * 31.);
         } else {
-            radius = (.00069 - .00032 * s) * (.84 + .16 * cos(TAU * 11. * s));
+            radius = (.00064 - .00027 * s) * (.84 + .16 * cos(TAU * 11. * s));
         }
+        radius *= .73 + .54 * noise(vec2(s * 46., v.x * 3. + v.y));
         return centre + cap * radius * (v.x * lateral + v.y * across);
     }
     if (id <= 4) {
         bool pelvic = id >= 3;
         float side = id % 2 == 1 ? 1. : -1.;
-        float chord = (pelvic ? .178 : .312) * sqrt(sat(1. - s * s));
+        float chord = (pelvic ? .168 : .265) * sqrt(sat(1. - s * s));
         float root = pelvic ? -.93 : 1.00;
-        float sweep = (pelvic ? .24 : .43) * pow(s, 1.25);
-        float x = root - sweep + chord * v.x;
+        float sweep = (pelvic ? .28 : .49) * pow(s, 1.25);
+        float trailing = sat(-v.x) * sin(PI * s);
+        float x = root - sweep + chord * v.x + trailing *
+            (.044 * bell(5. * (s - .56)) + .0025 * sin(41. * s + side) * sq(sat(-v.x)));
         vec4 q = section(sat((2.55 - x) / 5.));
         vec2 socket = vec2(q.w - .51 * q.y, .54 * q.z);
-        vec2 tip = pelvic ? vec2(-.37, .435) : vec2(-.51, .83);
+        vec2 tip = pelvic ? vec2(-.37, .435) : vec2(-.53 + .052 * sin(u.anim.w + side), .89);
         vec2 rib = mix(socket, tip, s * (1.47 - .47 * s));
         float thick = (pelvic ? .043 : .069) * sqrt(sat(1. - s * s)) * (1. - .32 * s);
-        rib += thick * v.y * vec2(1., -.31);
+        rib.x += .055 * sin(PI * s) - .13 * s * chord * v.x;
+        rib += (1. + .46 * v.x) * thick * v.y * vec2(1., -.31);
         return vec3(x, rib.x, side * rib.y);
     }
     if (id <= 6) {
         bool rear = id == 6;
-        float chord = (rear ? .205 : .343) * sqrt(sat(1. - s * s)) * (1. - .25 * s);
-        float root = rear ? -1.62 : -.31;
-        float sweep = (rear ? .095 : .146) * s;
-        float height = (rear ? .30 : .365) * s;
-        return vec3(root - sweep + chord * v.x, (rear ? .115 : .335) + height,
-                    .38 * chord * v.y);
+        float chord = (rear ? .235 : .277) * sqrt(sat(1. - s * s)) * (1. - .25 * s);
+        float root = rear ? -1.49 : -.32;
+        float sweep = (rear ? .15 : .18) * s + .003 * sin(23. * s + root) * sin(PI * s) * pow(sat(-v.x), 5.);
+        float height = (rear ? .343 : .358) * s;
+        return vec3(root - sweep + chord * v.x, (rear ? .117 : .33) + height,
+                    .36 * chord * (1. + .4 * v.x) * v.y);
     }
     // Both caudal lobes share one cross section at the peduncle.
     float y = mix(-.424, .615, s);
     float span = y / (y > 0. ? .615 : -.424);
-    float cap = y > 0. ? sq(span * span) : span * span;
-    float chord = .226 * sqrt(sat(1. - cap)) * (1. + .28 * bell((y - .27) * 5.));
-    float sweep = y > 0. ? .57 * span * (1. + span - span * span) : .43 * pow(span, 1.2);
-    float notch = .041 * bell((y - .41) * 16.) * sat(-v.x);
-    return vec3(-2.33 - sweep + chord * v.x + notch, .03 + y, .29 * chord * v.y);
+    float cap = pow(span, 2.35);
+    float chord = .211 * sqrt(sat(1. - cap)) * (1. + .28 * bell((y - .27) * 5.));
+    float sweep = y > 0. ? .61 * span * (1. + span - span * span) : .43 * pow(span, 1.2);
+    float notch = .062 * bell((y - .41) * 16.) * sat(-v.x);
+    return vec3(-2.33 - sweep + chord * v.x + notch, .03 + y, .35 * chord * v.y);
+}
+
+float bend(float d) {
+    return (.041 * d + .032 * d * d) * sin(u.anim.w - .91 * d + .74);
 }
 
 // Integrate the horizontal tangent. The cross section rotates with the spine.
@@ -120,12 +131,16 @@ vec3 world(vec3 p) {
     vec2 axis = vec2(base, sway);
     for (int i = 0; i < 5; i++) {
         float d = lengthBack * (float(i) + .5) / 5.;
-        angle = .69 * sq(d / 4.65) * sin(u.anim.w - .54 * d);
+        angle = bend(d);
         axis -= prop(angle) * lengthBack / 5.;
     }
-    angle = .69 * sq(lengthBack / 4.65) * sin(u.anim.w - .54 * lengthBack);
+    angle = bend(lengthBack);
     axis += prop(angle) * max(0., p.x - base);
     p.xz = axis + vec2(-sin(angle), cos(angle)) * p.z;
+    if (u.frame.w != 3.) {
+        p.xy = rot(p.xy, .025 * sin(T * .47));
+        p.yz = rot(p.yz, .064 * cos(T * .58));
+    }
     return p + u.pose.xyz;
 }
 
@@ -139,5 +154,10 @@ vec2 meshUV(int vertex) {
         a = a < .34 ? mix(0., .425, a / .34) :
             (a < .68 ? mix(.425, .49, (a - .34) / .34) : mix(.49, 1., (a - .68) / .32));
     }
+    if (mesh.z == 0 && u.frame.w == 2.) {
+        s = s < .72 ? .5 * s : .36 + (s - .72) * (.64 / .28);
+        a = a < .17 ? a * 1.4 : (a < .70 ? .238 + (a - .17) * .54 : .5242 + (a - .70) * 1.586);
+    }
+    if (mesh.z == 0 && s < .045) s *= .18 + .82 * S(0., .045, s);
     return vec2(s, (a - .5) * TAU);
 }

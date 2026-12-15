@@ -6,28 +6,23 @@ const vec2 eyeRadius = vec2(.032, .022);
 
 float flank(float angle) { return asin(clamp(sin(angle), -1., 1.)); }
 vec2 eyeUV(float s, float angle) {
-    return vec2(5. * (EYE_AXIAL - s), .40 * (flank(angle) - EYE_ANGLE));
+    return vec2(5. * (EYE_AXIAL - s), .31 * (flank(angle) - EYE_ANGLE));
 }
-float foldShape(vec2 eye) {
-    vec2 q = eye / eyeRadius;
-    return .50 + .50 * bell((q.x + .27) * .83);
-}
-
 // The short mouth wraps around the lower snout.
 float mouth(float s, float th) {
-    float along = sat((th + PI * .5) / .98);
-    float line = .049 + .059 * pow(along, 2.8);
-    return bell((s - line) * 850.) * (1. - S(-.77, -.60, th));
+    float along = sat((th + PI * .5) / 1.12);
+    float line = .069 + .090 * pow(along, 3.4);
+    return bell((s - line) * 204.) * (1. - S(-.59, -.45, th));
 }
 float gills(float s, float th) {
     float cut = 0.;
     for (int i = 0; i < 5; i++) {
         float j = float(i);
-        float h = .282 - j * .024;
+        float h = .235 - j * .016;
         float v = (th + .310 + .018 * j) / h;
-        float line = .240 + .0134 * j + .005 * v + .006 * v * v;
+        float line = .223 + .015 * j + .003 * v + .0045 * v * v + .0008 * sin(4. * v + j);
         float taper = 1. - S(.46, 1., abs(v));
-        cut = max(cut, taper * bell((s - line) * (760. + 24. * j)));
+        cut = max(cut, taper * bell((s - line) * (349. + 11. * j)));
     }
     return cut;
 }

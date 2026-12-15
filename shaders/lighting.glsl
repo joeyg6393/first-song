@@ -9,17 +9,17 @@ float cover(vec3 p) {
     vec2 d = vec2(.00135, 0.);
     return (vis(s) + vis(s + d.xyy) + vis(s - d.xyy) + vis(s + d.yxy) + vis(s - d.yxy)) * .2;
 }
-vec3 transmission(float d) { return exp(-vec3(.204, .123, .099) * d); }
+vec3 transmission(float d) { return exp(-vec3(.263, .163, .136) * d); }
 
 vec3 oceanColour(vec3 ray) {
     float high = pow(sat(ray.y * .66 + .59), 2.9);
     float down = S(-.49, .21, ray.y);
-    vec3 black = vec3(.00044, .0023, .0052);
-    vec3 glow = vec3(.0081, .035, .054);
+    vec3 black = vec3(.0007, .0046, .0082);
+    vec3 glow = vec3(.014, .088, .111);
     return black + glow * high * down;
 }
 vec3 seaRadiance(vec3 ray, float d) {
-    return oceanColour(ray) * (1. - exp(-.093 * d)) * .69;
+    return oceanColour(ray) * (1. - exp(-.156 * d)) * .81;
 }
 vec3 cameraRay(vec2 uv) {
     vec2 p = (uv - .5) * vec2(1.77777778, -1.);

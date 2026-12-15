@@ -4,10 +4,14 @@ uniform sampler2D column;
 
 void main() {
     vec3 ray = cameraRay(screen);
-    float haze = texture(column, screen).r;
-    float overhead = 1. - S(.07, .80, screen.y);
+    vec2 haze = texture(column, screen).rg;
+    float overhead = pow(1. - screen.y, 1.55);
     vec3 water = oceanColour(ray);
-    water += vec3(.0031, .012, .018) * sq(overhead);
-    water += vec3(.0041, .020, .037) * S(.04, .53, haze) * overhead;
+    float shallow = u.frame.w == 6. ? .29 : 1.;
+    float dust = fb(ray.xy * 4. + .033 * u.cam.xy + .012 * T);
+    water *= .71 + .52 * dust;
+    water += vec3(.011, .064, .091) * overhead * haze.x;
+    water += vec3(.008, .047, .074) * haze.y * shallow * overhead;
+    water *= .76 + .24 * shallow;
     color = vec4(water, abs(u.extra.x / u.bg.z));
 }

@@ -17,19 +17,19 @@ function smooth(lo, hi, t) {
 // Each shot specifies its end time, aim, camera position, lens, and defocus.
 const shots = [
   // Approach through the water, framed from ahead.
-  [4.5, [0.65, .05, 0], [.90, .06, 0], [6.8, .43, 5.8], [4.4, .48, 4.05], 1.08, .009],
+  [4.5, [0.65, .05, 0], [.90, .06, 0], [5.7, -.20, 5.4], [3.45, -.47, 3.87], 1.25, .009],
   // Track in profile and hold enough room for the whole tail beat.
-  [9, [-.04, .02, 0], [.12, .00, 0], [-.62, .37, 4.62], [.10, .22, 4.32], 1.03, .009],
+  [9, [-.04, .02, 0], [.12, .00, 0], [-.62, .37, 4.62], [.10, .22, 4.32], .91, .009],
   // Pass across the blunt snout and down toward the mouth.
-  [13, [1.93, -.06, .07], [1.92, -.11, .15], [2.86, .05, 1.72], [2.57, -.23, 1.48], 1.12, .005],
+  [13, [1.71, -.04, .22], [1.78, -.08, .24], [2.42, -.19, 1.87], [2.58, -.52, 1.70], 1.31, .005],
   // Keep the near eye and the trailing copepod in the plane of focus.
-  [16.5, [1.978, -.112, .421], [1.975, -.116, .423], [2.01, -.092, .625], [1.955, -.112, .576], 1.66, .00105],
+  [16.5, [1.978, -.093, .435], [1.975, -.101, .433], [2.01, -.069, .633], [1.955, -.087, .606], 1.66, .0042],
   // Travel back across the shoulder to pick out both dorsals.
-  [21, [.25, .30, .12], [-.78, .25, .05], [1.03, 1.50, 2.27], [-1.05, 1.28, 2.61], 1.14, .013],
+  [21, [-.43, .24, .12], [-.84, .22, .05], [.15, .73, 2.31], [-.71, .62, 2.52], 1.98, .006],
   // Pull back and leave space around the animal.
-  [25.5, [.17, .05, .0], [.56, .14, .0], [-.93, 1.08, 6.38], [-1.32, 1.50, 9.3], .95, .018],
+  [25.5, [-.22, .05, .0], [.21, .10, .0], [-.93, .55, 5.05], [-1.32, .85, 6.55], 1.16, .014],
   // Fall behind as it swims out of the frame into deeper water.
-  [30, [.32, .00, .02], [-1.19, .27, .08], [-4.70, .26, 5.90], [-7.7, 1.30, 7.66], 1.12, .019],
+  [30, [-.32, .00, .02], [-1.19, .17, .08], [-3.95, -.39, 4.78], [-6.5, .38, 5.5], 1.40, .015],
 ];
 
 export function scene(w, h, t) {
@@ -39,6 +39,17 @@ export function scene(w, h, t) {
   const a = (t - start) / (end - start);
   const aim = lerp(aim0, aim1, a);
   const cam = lerp(cam0, cam1, a);
+  if (index !== 3) {
+    cam[1] += .046 * sin(.83 * t);
+    cam[2] += .038 * cos(1.13 * t);
+    aim[1] += .021 * cos(1.03 * t);
+  }
+  // Follow the cornea through the sway so the focus plane stays on the wound.
+  if (index === 3) {
+    const drift = .020 * sin(t * (2 * Math.PI / 7.2));
+    aim[2] += drift;
+    cam[2] += drift;
+  }
   const forward = unit(subtract(aim, cam));
   const right = unit(cross(forward, [0, 1, 0]));
   const up = cross(right, forward);
@@ -51,7 +62,7 @@ export function scene(w, h, t) {
 
   // Matches the std140 Shot block in common.glsl.
   return new Float32Array([
-    w, h, t, 0,
+    w, h, t, index,
     ...cam, lens,
     ...right.map((v, i) => v * cos(roll) + up[i] * sin(roll)), 0,
     ...up.map((v, i) => v * cos(roll) - right[i] * sin(roll)), 0,

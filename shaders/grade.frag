@@ -45,8 +45,6 @@ void main() {
     c = mix(c, vec3(luma), .049 + .18 * S(.3, .81, luma));
     c = pow(sat(c), vec3(.484));
     c *= vec3(.987, 1.009, 1.011);
-    c += (rnd(i.x + i.y * 15479u + uint(T * 24.) * 345734u) - .5) * .0015;
-    if (abs(p.y - .5) > .44444)
-        c = vec3(0.);
-    color = vec4(sat(c * u.post.z), 1.);
+    c += (rnd(i.x + i.y * 15479u + uint(T * 24.) * 345734u) - .5) * .019;
+    color = vec4(max(vec3(.009, .015, .021), sat(c * u.post.z)), 1.);
 }

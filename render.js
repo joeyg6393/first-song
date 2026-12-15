@@ -145,10 +145,11 @@ export async function renderer(canvas) {
     };
   }
   const shark = small ? grid(180, 112) : grid(252, 172);
+  const head = grid(368, 432);
   const close = grid(272, 196);
   const simple = grid(128, 92);
-  const fin = grid(44, 28);
-  const copepod = grid(40, 16);
+  const fin = grid(72, 40);
+  const copepod = grid(96, 20);
   function target(w, h, kind = 'color') {
     const f = gl.createFramebuffer(),
       tex = gl.createTexture();
@@ -248,7 +249,7 @@ export async function renderer(canvas) {
     gl.enable(gl.DEPTH_TEST);
     const macro = t >= 13 && t < 16.5;
     use('shark');
-    (macro ? close : shark)();
+    (macro ? close : t >= 9 && t < 13 ? head : shark)();
     for (let part = 1; part <= 7; part++) fin(part);
     // Blend the thin copepod and egg strings while preserving the lens data.
     gl.enable(gl.BLEND);
@@ -258,7 +259,7 @@ export async function renderer(canvas) {
     gl.bindVertexArray(null);
     gl.depthMask(false);
     gl.blendFunc(gl.ONE, gl.ONE);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, small ? 21000 : 32000);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, small ? 30000 : 52000);
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(true);
