@@ -1,4 +1,5 @@
 uniform ivec3 mesh;
+uniform float shutter;
 
 // Half heights above and below the spine, half width, and vertical offset.
 vec4 section(float s) {
@@ -34,13 +35,13 @@ vec3 body(float s, float angle) {
         float r = length(eye / eyeRadius);
         float socket = bell(r * .68);
         float cornea = max(0., 1. - r * r);
-        relief = -.011 * socket + .020 * cornea * cornea;
+        relief = -.009 * socket + .017 * cornea * cornea;
         vec2 lid = eye / eyeRadius;
         relief += .006 * bell((lid.y - 1.02 + .27 * sq(lid.x)) * 3.) * bell(lid.x * .7);
         relief += .003 * bell((lid.y + 1.04 - .18 * sq(lid.x)) * 4.) * bell(lid.x);
-        relief -= .009 * gills(s, th) - .005 * gills(s + .004, th);
+        relief += mix(.14, 1., gillDetail()) * (.003 * gills(s + .004, th) - .004 * gills(s, th));
         relief += .007 * mouth(s - .008, th) - .008 * mouth(s, th);
-        relief -= .009 * bell((s - .046) * 148.) * bell((th + .39) * 12.);
+        relief -= .003 * naris(s, th) - .002 * naris(s, th - .052);
     }
     p.yz += relief * v.yx;
     return p;
@@ -48,7 +49,7 @@ vec3 body(float s, float angle) {
 
 vec3 copepodSpine(float s) {
     vec3 anchor = body(EYE_AXIAL + .001, EYE_ANGLE - .024) + vec3(0., 0., .002);
-    float sway = sin(T * 1.04 - 2.5 * s);
+    float sway = sin((T + shutter) * 1.04 - 2.5 * s);
     return anchor + vec3(-.012 * s * s + .0036 * sway * s + .00034 * sin(19. * s), -.022 * s,
                          .010 * s + .002 * sway * s);
 }
@@ -56,8 +57,8 @@ vec3 copepodSpine(float s) {
 vec3 copepodCenter(float s, int id) {
     if (id == COPEPOD) return copepodSpine(s);
     float side = id == COPEPOD + 1 ? -1. : 1.;
-    float sway = sin(T * 1.04 - 2.5 - 1.6 * s + .58 * side);
-    return copepodSpine(.96) + vec3(side * (.00058 + .0028 * s) + .0025 * s * sway - .007 * s * (1. - .34 * s),
+    float sway = sin((T + shutter) * 1.04 - 2.5 - 1.6 * s + .58 * side);
+    return copepodSpine(.96) + vec3(side * (.00064 + .0051 * s + .00061 * sin(s * 4.)) + .0025 * s * sway - .005 * s * (1. - .34 * s),
                                   -(.013 - side * .003) * s, .004 * s + .0028 * sway * s);
 }
 
@@ -73,12 +74,13 @@ vec3 local(float s, float angle, int id) {
         float cap = sqrt(S(0., .07, s) * (1. - S(.92, 1., s)));
         float radius;
         if (id == COPEPOD) {
-            float segments = 1. - .24 * pow(.5 + .5 * cos(TAU * 8. * s), 4.);
-            radius = (.00084 + .00065 * bell((s - .69) * 5.)) * segments + .00065 * bell((s - .14) * 13.) + .00027 * sin(s * 31.);
+            float folds = noise(vec2(s * 23., 1.));
+            radius = .00051 + .00057 * bell((s - .67) * 6.) + .00081 * bell((s - .12) * 17.);
+            radius *= .65 + .75 * folds;
         } else {
-            radius = (.00064 - .00027 * s) * (.84 + .16 * cos(TAU * 11. * s));
+            radius = (.00043 - .00022 * s) * (.81 + .31 * noise(vec2(s * 31., float(id))));
         }
-        radius *= .73 + .54 * noise(vec2(s * 46., v.x * 3. + v.y));
+        radius *= .57 + .86 * noise(vec2(s * 51., v.x * 3. + v.y));
         return centre + cap * radius * (v.x * lateral + v.y * across);
     }
     if (id <= 4) {

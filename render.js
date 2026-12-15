@@ -150,6 +150,7 @@ export async function renderer(canvas) {
   const simple = grid(128, 92);
   const fin = grid(72, 40);
   const copepod = grid(96, 20);
+  const shutter = gl.getUniformLocation(shaders.shark.p, 'shutter');
   function target(w, h, kind = 'color') {
     const f = gl.createFramebuffer(),
       tex = gl.createTexture();
@@ -254,10 +255,16 @@ export async function renderer(canvas) {
     // Blend the thin copepod and egg strings while preserving the lens data.
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-    for (let part = 8; part <= 10; part++) copepod(part);
+    // Integrate the drifting filaments across the macro exposure.
+    gl.depthMask(false);
+    const samples = macro ? 1 : 0;
+    for (let i = -samples; i <= samples; i++) {
+      gl.uniform1f(shutter, i * .019);
+      for (let part = 8; part <= 10; part++) copepod(part);
+    }
+    gl.uniform1f(shutter, 0);
     use('particles');
     gl.bindVertexArray(null);
-    gl.depthMask(false);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, small ? 30000 : 52000);
     gl.disable(gl.BLEND);

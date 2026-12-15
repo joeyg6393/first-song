@@ -34,10 +34,11 @@ void main() {
     if (part >= COPEPOD) {
         float facing = dot(normalize(normalWorldV), v);
         if (facing <= 0.) discard;
-        float ribs = .57 + .30 * cos(TAU * 9. * skinUV.x) + .62 * pigment(p * 3400.);
+        float ribs = .65 + .60 * pigment(p * 2700.);
         float wrap = sat(.60 + .40 * dot(n, light));
-        vec3 pearl = vec3(.51, .475, .328) * (.64 + .36 * wrap) * ribs;
-        float opacity = mix(.23, .73, sqrt(facing)) * (part == COPEPOD ? 1. : .71);
+        vec3 pearl = vec3(.54, .535, .411) * (.64 + .36 * wrap) * ribs;
+        float opacity = mix(.23, .73, sqrt(facing)) * (part == COPEPOD ? 1. : .79);
+        if (u.frame.w == 3.) opacity = 1. - pow(max(0., 1. - opacity), 1. / 3.);
         color = vec4(pearl * transmission(dist), opacity * u.sky.w);
         return;
     }
@@ -55,12 +56,28 @@ void main() {
     float marbling = pigment(p * vec3(4., 6., 7.) + .44 * mottle);
     float tooth = pigment(p * vec3(1410., 2200., 2000.) + poreNoise);
     float grain = mix(grit, fleck, .72 * micro) + micro * .55 * (tooth - .5);
+    // Overlapping denticles with longitudinal ridges, filtered outside macro focus.
+    float denticle = 0.;
+    if (u.frame.w == 3.) {
+        vec2 cell = p.xy * vec2(572., 1120.) + 1.67 * vec2(fleck, grit) + .51 * poreNoise;
+        cell.x += .5 * floor(cell.y);
+        vec2 uv = fract(cell) - .5;
+        uv += .38 * (vec2(hash(floor(cell)), hash(floor(cell) + 13.)) - .5);
+        float ridge = cos(uv.y * 16. + uv.x * uv.y * 5.);
+        denticle = bell(length(uv * vec2(2.2, 2.6))) * (.47 + .53 * ridge);
+        grain = .5 + .37 * (grain - .5) + .23 * denticle;
+        pores *= .37;
+    }
     float back = S(-.43, .44, p.y);
     float belly = (1. - S(-.48, -.14, p.y + .034 * (blotch - .5))) *
                   S(-2.36, -1.2, p.x);
     vec3 base = mix(vec3(.145, .135, .118), vec3(.080, .082, .079), back);
-    base += vec3(.084, .084, .078) * belly * mix(.66, 1., S(-.58, .28, n.y));
-    base *= max(.31, 1. + .43 * (marbling - .5) + .33 * (blotch - .5) + .34 * (mottle - .5));
+    float largeBlotch = pigment(p * vec3(2.3, 3.7, 3.4) + .51 * marbling + .15 * warp);
+    float umber = S(.52, .83, pigment(p * 3.1 + .48 * blotch + 7.));
+    base *= mix(vec3(1.06, .98, .97), vec3(1.45, .98, .79), umber * (.72 + .28 * S(.3, 1.3, dist)) * exp(-.14 * dist));
+    base *= .72 + .56 * S(.21, .78, largeBlotch);
+    base += vec3(.108, .102, .095) * belly * mix(.66, 1., S(-.58, .28, n.y));
+    base *= max(.31, 1. + .69 * (marbling - .5) + .33 * (blotch - .5) + .34 * (mottle - .5));
     base *= 1. + .32 * (grain - .5) - .19 * pores + .19 * S(.67, .83, mottle);
     float cavity = 0.;
 
@@ -69,31 +86,37 @@ void main() {
     if (part == 0) {
         float th = flank(skinUV.y);
         float seam = mouth(skinUV.x, th);
-        float slit = gills(skinUV.x, th);
+        float detail = gillDetail();
+        float slit = gills(skinUV.x, th) * mix(.16, 1., detail);
+        float ridge = gills(skinUV.x + .0038, th - .021) * detail;
         float lip = mouth(skinUV.x - .008, th);
-        float nostril = bell((skinUV.x - .046) * 182.) * bell((th + .39) * 18.);
+        float nostril = naris(skinUV.x, th);
         vec2 flankUV = vec2(p.x, p.y) + vec2(.021, .016) * (mottle - .5);
-        float worn = scar(flankUV, vec2(1.61, .145), vec2(1.46, .061), .004) +
-                     scar(flankUV, vec2(2.30, .027), vec2(2.13, -.002), .006) +
-                     scar(flankUV, vec2(-.24, .135), vec2(-.52, .07), .005) +
-                      scar(flankUV, vec2(1.71, .107), vec2(1.38, -.007), .008) +
-                     scar(flankUV, vec2(.62, .30), vec2(.26, .23), .009) +
-                     scar(flankUV, vec2(.57, .268), vec2(.18, .177), .007) +
-                     scar(flankUV, vec2(-.18, .18), vec2(-.71, .10), .011);
-        base += vec3(.122, .114, .10) * worn * (.54 + .37 * mottle) * S(.19, .47, abs(p.z));
+        vec2 arc = flankUV + vec2(0., .031 * sin(10. * p.x));
+        float worn = scar(arc, vec2(1.70, .09), vec2(1.41, .024), .007) +
+                     scar(flankUV + .013 * (grit - .5), vec2(.57, .28), vec2(.35, .19), .009) +
+                     .64 * scar(arc, vec2(-.17, .17), vec2(-.69, .065), .013);
+        float pits = bell(length(flankUV - vec2(1.78, .046)) * 82.) +
+                     bell(length(flankUV - vec2(1.81, .062)) * 119.) +
+                     bell(length(flankUV - vec2(-.53, -.02)) * 71.);
+        base += vec3(.076, .071, .062) * (worn * (.42 + .50 * mottle) + .42 * pits) *
+                S(.19, .47, abs(p.z));
+        base *= 1. - .57 * pits * pits;
         base += vec3(.055, .049, .042) * lip;
-        cavity = max(max(seam, slit), nostril);
-        base *= (1. - .95 * seam) * (1. - .88 * slit) * (1. - .91 * nostril);
+        base += vec3(.026, .023, .019) * (ridge + naris(skinUV.x, th - .052));
+        cavity = .74 * seam;
+        base *= (1. - .81 * seam) * (1. - .41 * slit) * (1. - .39 * nostril);
         base *= 1. - .39 * bell((p.x - .88) * 3.8) * bell((th + .58) * 6.);
         base *= 1. - .26 * bell((th - 1.57) * 3.) *
                 (bell((p.x + .4) * 3.2) + bell((p.x + 1.58) * 4.));
-        base *= 1. - .54 * bell((eyeDist - 1.03) * 5.7);
+        base *= 1. - .39 * bell((eyeDist - 1.03) * 3.4);
         base *= 1. - .23 * bell(eyeDist * .67);
     } else if (part <= 6) {
-        base *= .75 + .25 * S(.29, .77, skinUV.x) + .05 * sin(57. * skinUV.y + mottle);
+        base *= .78 + .09 * S(.29, .77, skinUV.x) + .05 * sin(57. * skinUV.y + mottle);
     }
 
     float relief = .00122 * mottle + .00029 * grit + micro * (.000135 * grain - .000073 * pores);
+    if (u.frame.w == 3.) relief = .45 * relief + .000028 * denticle;
     vec3 dx = dFdx(posWorld), dy = dFdy(posWorld);
     vec3 a = cross(dy, n), b = cross(n, dx);
     float det = dot(dx, a);
@@ -104,6 +127,7 @@ void main() {
     float down = sat(n.y * .5 + .5);
     float wrap = sat((dot(n, light) + .33) / 1.33);
     vec3 fill = mix(vec3(.078, .12, .157), vec3(.24, .34, .37), down);
+    float fin = part == 0 ? 0. : 1.;
     float pairedFin = part >= 1 && part <= 4 ? 1. : 0.;
     float finRoot = pairedFin * (1. - S(.19, .61, skinUV.x));
     wrap = mix(wrap, min(wrap, .21 + .09 * S(.42, 1., skinUV.x)), pairedFin * .94);
@@ -115,19 +139,26 @@ void main() {
     if (u.frame.w == 1. || u.frame.w == 4.) {
         vec2 q = p.xz * 3.5 + vec2(.14, -.08) * T;
         float lace = bell(9. * (noise(q + noise(q * 1.9 - T * .21)) - .48));
-        key *= 1. + .18 * lace * S(.25, .85, n.y);
+        key *= 1. + .32 * lace * S(.12, .76, n.y);
     }
     float lamp = bell(length((gl_FragCoord.xy / u.frame.xy - vec2(.54,.52)) * vec2(1.56,1.12)));
     vec3 c = base * (fill + key + vec3(.175,.21,.236) * lamp * sat(dot(n,v)) * exp(-.21 * dist));
-    c += vec3(.071, .10, .117) * sheen * lit * (.76 + .22 * mottle) * (1. - .70 * pairedFin);
-    c += vec3(.095, .19, .238) * graze * overhead;
+    c += vec3(.071, .10, .117) * sheen * lit * (.76 + .22 * mottle) * (1. - .81 * fin);
+    c += vec3(.14, .30, .40) * graze * overhead * (1. - .87 * fin);
     c *= (1. - .76 * cavity) * (1. - .33 * finRoot);
-    c *= 1. - .21 * pairedFin;
+    c *= 1. - .27 * pairedFin;
+    if (part != 0) c *= .94 + .12 * S(.93, 1., -cos(skinUV.y));
+    if (u.frame.w == 3.) {
+        float crest = S(-.070, .063, eye.y - 2.1 * eye.x * eye.x);
+        c *= .59 + .83 * crest;
+        c += vec3(.018, .033, .039) * crest * pow(sat(dot(n, normalize(v + vec3(0., .42, 0.)))), 16.);
+        focus = max(.46 * focus, .006 * S(1.08, 3.4, eyeDist));
+    }
+    if (part == 0) c *= 1. - .52 * bell(eyeDist * .73);
     if (part == 0 && eyeDist < 1.) {
         vec2 side = prop(skinUV.y);
         float limbus = S(-.12, .34, dot(v.yz, side.yx));
-        c = mix(c, cloudyEye(eye / eyeRadius, normalize(normalWorldV) * sign(dot(normalWorldV, v)),
-                             v, light), limbus * (1. - S(.82, 1., eyeDist)));
+        c = mix(c, cloudyEye(eye / eyeRadius, v, light), limbus * (1. - S(.82, 1., eyeDist)));
     }
 
     c *= transmission(dist) * u.sky.w;

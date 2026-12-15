@@ -29,7 +29,7 @@ const shots = [
   // Pull back and leave space around the animal.
   [25.5, [-.22, .05, .0], [.21, .10, .0], [-.93, .55, 5.05], [-1.32, .85, 6.55], 1.16, .014],
   // Fall behind as it swims out of the frame into deeper water.
-  [30, [-.32, .00, .02], [-1.19, .17, .08], [-3.95, -.39, 4.78], [-6.5, .38, 5.5], 1.40, .015],
+  [30, [-.32, .00, .02], [-1.19, .17, .08], [-3.95, -.39, 4.78], [-6.5, .38, 5.5], 1.04, .015],
 ];
 
 export function scene(w, h, t) {
