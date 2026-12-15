@@ -11,8 +11,8 @@ vec2 eyeUV(float s, float angle) {
 // The lip turns under the jaw as it approaches the midline.
 float mouth(float s, float th) {
     float along = sat((th + PI * .5) / .99);
-    float line = .091 + .044 * pow(along, 5.4);
-    return bell((s - line) * 228.) * (1. - S(-.79, -.59, th));
+    float line = .090 + .062 * pow(along, 4.4);
+    return bell((s - line) * 222.) * (1. - S(-.89, -.56, th));
 }
 float naris(float s, float th) {
     float x = (s - .038) * 112.;

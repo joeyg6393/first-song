@@ -17,9 +17,12 @@ vec4 section(float s) {
     int i = int(t);
     float f = fract(t);
     vec4 a = rings[max(0, i - 1)], b = rings[i], c = rings[i + 1], d = rings[min(16, i + 2)];
+    // Match the tangent of the rounded nose at the first spline knot.
+    vec3 slope = vec3(.34, .46, .27);
+    if (i == 1) a.xyz = c.xyz - 2. * slope * b.xyz;
     vec4 q = b + .5 * f * (c - a + f * ((2. * a - 5. * b + 4. * c - d) + f * (3. * (b - c) - a + d)));
     if (i == 0)
-        q.xyz = c.xyz * sqrt(f * (vec3(1.55, 1.37, 1.64) + vec3(-.55, -.37, -.64) * f));
+        q.xyz = c.xyz * sqrt(f) * (1. + (.5 - slope) * (1. - f));
     return q;
 }
 
@@ -75,12 +78,12 @@ vec3 local(float s, float angle, int id) {
         float radius;
         if (id == COPEPOD) {
             float folds = noise(vec2(s * 23., 1.));
-            radius = .00051 + .00057 * bell((s - .67) * 6.) + .00081 * bell((s - .12) * 17.);
-            radius *= .65 + .75 * folds;
+            radius = .00102 + .00042 * bell((s - .67) * 7.) + .00053 * bell((s - .11) * 10.);
+            radius *= .76 + .49 * folds;
         } else {
-            radius = (.00043 - .00022 * s) * (.81 + .31 * noise(vec2(s * 31., float(id))));
+            radius = (.00072 - .00031 * s) * (.81 + .31 * noise(vec2(s * 31., float(id))));
         }
-        radius *= .57 + .86 * noise(vec2(s * 51., v.x * 3. + v.y));
+        radius *= .68 + .64 * noise(vec2(s * 51., v.x * 3. + v.y));
         return centre + cap * radius * (v.x * lateral + v.y * across);
     }
     if (id <= 4) {
