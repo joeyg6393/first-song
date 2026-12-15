@@ -1,32 +1,34 @@
-# First Song
+# Slow Water
 
-[Watch the film](https://gokayfem.github.io/first-song/) · [Start muted automatically](https://gokayfem.github.io/first-song/?autoplay=1)
+A Greenland shark moves through the dark Arctic in this 30-second procedural film for Enter The Pale. The camera tracks the shark, moves in on its blunt snout and the parasitic copepod (*Ommatokoita elongata*) trailing from one cloudy eye, then falls behind as it swims out of view.
 
-A mother humpback passes overhead. The camera moves close enough to see the sea reflected in her eye. When the camera pulls back, a calf is swimming beside her.
-
-Every frame of this 30-second film is drawn by WebGL 2. The only recorded media is the stereo score in `score.mp3`. The whales, water, sunlight and particles are generated from code. The player opens on the first shot and waits for a gesture so that sound can start with the picture.
+Adapted from [gokayfem/first-song](https://github.com/gokayfem/first-song). Every frame is drawn in WebGL 2. The original stereo score in `score.mp3` is the only recorded media.
 
 ## Playback
 
-Click the picture or press **Space** to play or pause. Press **F** for fullscreen, **M** for sound, **Home** to return to the start, or use the arrow keys to move by one second. Drag the timeline for a closer look at any shot.
+Run `python3 -m http.server 8000` in the repository and open [localhost:8000](http://localhost:8000/). Click the picture or press **Space** to play or pause. Press **F** for fullscreen, **M** for sound, **Home** to return to the start, or use the arrow keys to move by one second. The timeline can also scrub between shots. Add `?autoplay=1` to start muted.
 
-This version targets 24 frames per second. It uses a single time sample per frame, lower mesh densities and adaptive resolution to keep pace with the soundtrack. A browser with WebGL 2, hardware acceleration and renderable floating-point textures is required.
+The player targets 24 fps and adapts the render resolution to keep pace with the soundtrack. It requires WebGL 2 and renderable floating-point textures.
 
 ## How it works
 
 | File | Role |
 | --- | --- |
-| [camera.js](camera.js) | Seven camera moves, focus, pose and the calf's distinct stroke rhythm |
-| [render.js](render.js) | Grid generation, shader assembly, render targets and draw order |
-| [geometry.glsl](shaders/geometry.glsl) | Body cross sections, flukes, fins, eyelid displacement and spine flexion |
-| [eye.glsl](shaders/eye.glsl) | The gaze, iris fibers and the shifting reflection in the cornea |
-| [skin.frag](shaders/skin.frag) | Pigment, scars and shading of the skin and shells |
-| [surface.glsl](shaders/surface.glsl) | Wave heights and slopes shared by the surface and the reflected light |
-| [volume.frag](shaders/volume.frag) | Light scattered along the camera ray through shadows and moving caustics |
-| [grade.frag](shaders/grade.frag) | Lens blur, bloom, tone curve and final exposure |
+| [camera.js](camera.js) | Seven camera moves, focal distances, the 7.2-second tail beat, and the final fade |
+| [render.js](render.js) | Grid generation, shader assembly, render targets, and draw order |
+| [geometry.glsl](shaders/geometry.glsl) | Shark cross sections, paired fins, asymmetric tail, and animated copepod geometry |
+| [anatomy.glsl](shaders/anatomy.glsl) | Shared eye, mouth, and gill landmarks |
+| [skin.frag](shaders/skin.frag) and [eye.glsl](shaders/eye.glsl) | Pigment, scars, soft sheen, and cloudy cornea |
+| [volume.frag](shaders/volume.frag) and [ocean.frag](shaders/ocean.frag) | Dim overhead light, soft shafts, and depth attenuation |
+| [particles.vert](shaders/particles.vert) and [grade.frag](shaders/grade.frag) | Drifting marine snow, defocus, bloom, tone curve, and final exposure |
 
-The shader files are assembled in the browser. For example, the skin pass combines lighting, surface waves, anatomy, vertex outputs and eye optics with the material in `skin.frag`. The shadow pass uses the same spine and fin deformation as the main pass.
+The shadow pass uses the same spine and fin deformation as the skin pass.
 
-## Run locally
+## Frame capture
 
-From the repository root, run `python3 -m http.server 8000` and open [localhost:8000](http://localhost:8000/). The player fetches the GLSL files over HTTP. No build step or package installation is needed.
+```sh
+node tools/capture.mjs --dir . --out /path/to/output --frames 84,150,265,336,448,570,650 --width 1280 --height 720
+node tools/capture.mjs --dir . --out /path/to/sequence --range 0:719:3 --width 960 --height 540
+```
+
+The tool starts a local Python server on a free port and runs headless Google Chrome with SwiftShader. It uses an available Playwright or Puppeteer installation, with a native WebSocket DevTools fallback on recent Node versions. The capture hook draws frame `f` at `(f + 0.265) / 24` and exports the canvas as a PNG. Range endpoints are inclusive. Capture preserves existing files and reports browser errors and per-frame timings.

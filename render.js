@@ -3,27 +3,22 @@ import { scene } from './camera.js';
 // Each pass uses only the modules it needs. All GLSL is loaded as editable source.
 const modules = {
   'shadow.vert': 'anatomy geometry',
-  'flux.vert': '',
   'screen.vert': '',
   'particles.vert': '',
-  'whale.vert': 'anatomy geometry varyings',
-  'shells.vert': 'anatomy geometry varyings',
+  'shark.vert': 'anatomy geometry varyings',
   'shadow.frag': '',
-  'flux.frag': '',
   'volume.frag': 'lighting',
-  'ocean.frag': 'lighting surface',
-  'skin.frag': 'lighting surface anatomy varyings eye',
+  'ocean.frag': 'lighting',
+  'skin.frag': 'lighting anatomy varyings eye',
   'particles.frag': '',
   'reduce.frag': '',
   'grade.frag': '',
 };
 const passes = {
   shadow: ['shadow', 'shadow'],
-  flux: ['flux', 'flux'],
   volume: ['screen', 'volume'],
   ocean: ['screen', 'ocean'],
-  whale: ['whale', 'skin'],
-  shells: ['shells', 'skin'],
+  shark: ['shark', 'skin'],
   particles: ['particles', 'particles'],
   reduce: ['screen', 'reduce'],
   grade: ['screen', 'grade'],
@@ -88,7 +83,7 @@ async function programs(gl, constants) {
     gl.useProgram(p);
     const idx = gl.getUniformBlockIndex(p, 'Shot');
     if (idx !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, idx, 0);
-    for (const [s, i] of Object.entries({ shadow: 0, flux: 1, column: 2, base: 0, s: 0 })) {
+    for (const [s, i] of Object.entries({ shadow: 0, column: 2, base: 0, s: 0 })) {
       const loc = gl.getUniformLocation(p, s);
       if (loc !== null) gl.uniform1i(loc, i);
     }
@@ -109,11 +104,9 @@ export async function renderer(canvas) {
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float'))
     throw Error('Floating-point render targets unavailable');
   const small = matchMedia('(pointer: coarse)').matches;
-  const fluxSize = small ? 640 : 1024;
   const constants = [
-    '#define VOLUME_STEPS ' + (small ? 32 : 56),
-    '#define LENS_TAPS ' + (small ? 16 : 32),
-    '#define FLUX_SIZE ' + fluxSize + '.',
+    '#define VOLUME_STEPS ' + (small ? 18 : 28),
+    '#define LENS_TAPS ' + (small ? 12 : 20),
   ].join('\n');
   const shaders = await programs(gl, constants);
   let current;
@@ -121,15 +114,10 @@ export async function renderer(canvas) {
     current = shaders[name];
     gl.useProgram(current.p);
   }
-  const shots = [0, 1].map(() => {
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.UNIFORM_BUFFER, buffer);
-    gl.bufferData(gl.UNIFORM_BUFFER, 48 * 4, gl.DYNAMIC_DRAW);
-    return buffer;
-  });
-  function select(k) {
-    gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, shots[k]);
-  }
+  const shot = gl.createBuffer();
+  gl.bindBuffer(gl.UNIFORM_BUFFER, shot);
+  gl.bufferData(gl.UNIFORM_BUFFER, 48 * 4, gl.DYNAMIC_DRAW);
+  gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, shot);
   function grid(w, h) {
     const indices = new Uint32Array(6 * w * h);
     let j = 0;
@@ -150,19 +138,17 @@ export async function renderer(canvas) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    return (part = 0, count = 1) => {
+    return (part = 0) => {
       gl.uniform3i(current.mesh, w, h, part);
       gl.bindVertexArray(vao);
-      gl.drawElementsInstanced(gl.TRIANGLES, indices.length, gl.UNSIGNED_INT, 0, count);
+      gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_INT, 0);
     };
   }
-  const whale = small ? grid(208, 132) : grid(336, 224),
-    close = small ? grid(384, 280) : grid(548, 396);
-  const simple = grid(128, 80),
-    fin = small ? grid(68, 34) : grid(110, 56),
-    globe = grid(36, 100),
-    shell = grid(7, 12);
-  const waves = small ? grid(176, 176) : grid(320, 320);
+  const shark = small ? grid(180, 112) : grid(252, 172);
+  const close = grid(272, 196);
+  const simple = grid(128, 92);
+  const fin = grid(44, 28);
+  const copepod = grid(40, 16);
   function target(w, h, kind = 'color') {
     const f = gl.createFramebuffer(),
       tex = gl.createTexture();
@@ -214,8 +200,7 @@ export async function renderer(canvas) {
     };
   }
   const shadowSize = small ? 1024 : 1536;
-  const shadow = target(shadowSize, shadowSize, 'shadow'),
-    flux = target(fluxSize, fluxSize);
+  const shadow = target(shadowSize, shadowSize, 'shadow');
   let volume,
     film,
     bloom = [],
@@ -240,33 +225,19 @@ export async function renderer(canvas) {
   gl.clearColor(0, 0, 0, 0);
   function draw(t, width) {
     resize(width);
-    const count = t >= 16.5 ? 2 : 1;
-    for (let k = 0; k < count; k++) {
-      gl.bindBuffer(gl.UNIFORM_BUFFER, shots[k]);
-      gl.bufferSubData(gl.UNIFORM_BUFFER, 0, scene(w, h, t, k));
-    }
-    // Light-space silhouettes, focused sunlight, then illuminated water.
+    gl.bindBuffer(gl.UNIFORM_BUFFER, shot);
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, scene(w, h, t));
+    // Use the same deformed silhouette for shadows and the water column.
     shadow.bind();
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     use('shadow');
-    for (let k = 0; k < count; k++) {
-      select(k);
-      simple();
-      for (let j = 1; j <= 5; j++) fin(j);
-    }
-    select(0);
+    simple();
+    for (let part = 1; part <= 7; part++) fin(part);
     gl.disable(gl.DEPTH_TEST);
-    flux.bind();
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.enable(gl.BLEND);
-    use('flux');
-    waves();
-    gl.disable(gl.BLEND);
     volume.bind();
     shadow.sample(0);
-    flux.sample(1);
     use('volume');
     full();
     // Linear scene color in RGB. Alpha stores the lens blur radius.
@@ -276,26 +247,16 @@ export async function renderer(canvas) {
     use('ocean');
     full();
     gl.enable(gl.DEPTH_TEST);
-    const portrait = t >= 118 / 24 && t < 12.5,
-      macro = t >= 8.5 && t < 12.5;
-    for (let k = 0; k < count; k++) {
-      select(k);
-      use('whale');
-      (portrait ? close : whale)();
-      if (!macro) for (let j = 1; j <= 5; j++) fin(j);
-      globe(6);
-      if (!macro) globe(7);
-      if (k === 0 && !macro) {
-        use('shells');
-        shell(8, 780);
-      }
-    }
-    select(0);
+    const macro = t >= 13 && t < 16.5;
+    use('shark');
+    (macro ? close : shark)();
+    for (let part = 1; part <= 7; part++) fin(part);
+    copepod(8);
     use('particles');
     gl.bindVertexArray(null);
     gl.depthMask(false);
     gl.enable(gl.BLEND);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 13000);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 17000);
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(true);

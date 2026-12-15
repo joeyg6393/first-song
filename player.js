@@ -248,7 +248,14 @@ try {
     .catch(silent);
   const [render] = await Promise.all([renderer(canvas), music]);
   draw = render;
-  paint(true);
+  window.__renderFrame = (frame, width) => {
+    if (!Number.isInteger(frame) || frame < 0 || frame >= duration * 24)
+      throw RangeError('Frame must be an integer from 0 to 719');
+    if (playing) stop();
+    draw((frame + 0.265) / 24, width);
+    return canvas.toDataURL('image/png');
+  };
+  if (!new URLSearchParams(location.search).has('capture')) paint(true);
   requestAnimationFrame(() => {
     main.classList.add('ready');
     $('.controls').hidden = false;

@@ -1,22 +1,24 @@
 out vec2 pointUV;
 out vec3 scattering;
+
 void main() {
     int i = gl_VertexID, id = gl_InstanceID;
     vec2 uv = vec2(i & 1, i >> 1) * 2. - 1.;
     vec4 a = dice(uint(id + 1)), b = dice(uint(id + 33333));
-    vec3 p = (a.xyz - .5) * vec3(29., 21., 22.) + vec3(1., 0., 5.4);
-    p += vec3(.046 * T, .09 * sin(b.y * TAU + T * .65), .22 * cos(a.y + T * .41));
-    p.x -= T * .92;
-    p.x = fract(p.x / 29. + .5) * 29. - 14.5;
+    vec3 p = (a.xyz - .5) * vec3(24., 15., 23.) + vec3(0., 0., 2.4);
+    p += vec3(-.19 * T, -.035 * T + .045 * sin(b.y * TAU + T * .38), .031 * T);
+    p.x = mod(p.x + 12., 24.) - 12.;
     vec4 clip = project(p);
     float d = length(p - u.cam.xyz);
-    float size = (.00129 + .00437 * a.w * a.w) * u.cam.w / max(d, .01);
-    float defocus = min(.018, .007 * abs(1. / max(.1, d) - 1. / u.bg.z));
-    float width = max(.91 / u.frame.y, size + defocus);
+    float flake = pow(a.w, 6.);
+    float size = (.0019 + .013 * flake) * u.cam.w / max(d, .05);
+    float defocus = min(.023, .006 * abs(1. / max(.10, d) - 1. / u.bg.z));
+    float width = max(.96 / u.frame.y, size + defocus);
     clip.xy += uv * width * vec2(1.125, 2.) * clip.w;
-    vec3 c = vec3(.41, .85, .946) * (.056 + .258 * pow(b.y, 5.)) * exp(-.099 * d) * sq(size / width) *
-             S(.14, 1., d) * (.68 + .29 * sin(b.x * 33. + T * 1.31));
+    vec3 c = mix(vec3(.21, .47, .52), vec3(.48, .63, .62), flake) *
+             (.22 + .31 * pow(b.y, 4.)) * exp(-.127 * d) * sq(size / width) *
+             S(.13, .85, d) * (.76 + .24 * sin(b.x * 32. + T * .29));
     gl_Position = clipSpace(clip);
-    pointUV = uv;
+    pointUV = rot(uv, b.z * TAU + .10 * T) * vec2(1., 1. + .8 * b.w);
     scattering = c;
 }

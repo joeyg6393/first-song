@@ -1,4 +1,4 @@
-// World coordinates follow the mother. All intermediate textures use top-down UVs.
+// World coordinates follow the shark. All intermediate textures use top-down UVs.
 precision highp float;
 precision highp int;
 precision highp sampler2D;
@@ -57,7 +57,7 @@ vec3 lightspace(vec3 p) {
     vec3 w = normalize(u.light.xyz);
     vec3 r = normalize(vec3(w.y, -w.x, 0));
     vec3 a = cross(w, r);
-    return vec3(dot(r, p) / 10., dot(a, p) / 10., .5 - dot(w, p) / 36.);
+    return vec3(dot(r, p) / 4.8, dot(a, p) / 4.8, .5 - dot(w, p) / 22.);
 }
 
 // Map the original zero-to-one depth to WebGL clip space.

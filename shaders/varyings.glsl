@@ -1,4 +1,4 @@
-struct Wh {
+struct Animal {
     vec4 clip;
     vec3 p;
     vec3 n;
@@ -17,7 +17,7 @@ FLOW vec2 skinUV;
 FLOW vec3 original;
 flat FLOW int part;
 #ifdef VERTEX
-void submit(Wh v) {
+void submit(Animal v) {
     gl_Position = clipSpace(v.clip);
     posWorld = v.p;
     normalWorldV = v.n;
